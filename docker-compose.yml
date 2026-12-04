@@ -22,7 +22,9 @@ services:
       # EXTERNAL: для программ на Windows (producer из venv)
       # CONTROLLER: служебный, для голосования контроллеров
       KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:${KAFKA_HOST_PORT:-9092}
+      # 127.0.0.1, а не localhost: на Windows localhost сначала резолвится в IPv6 ::1,
+      # а порт опубликован только на IPv4 127.0.0.1 -> лишняя неудачная попытка.
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://127.0.0.1:${KAFKA_HOST_PORT:-9092}
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
 
