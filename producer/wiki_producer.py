@@ -12,11 +12,12 @@ import logging
 import os
 import sys
 import time
+from collections.abc import Iterator
 
 import requests
 from confluent_kafka import KafkaError, Message, Producer
 
-from producer.sse import SseEvent, parse_sse
+from producer.sse import SseEvent, decode_lines, parse_sse
 
 STREAM_URL = "https://stream.wikimedia.org/v2/stream/recentchange"
 STATS_EVERY_SECONDS = 30
@@ -129,7 +130,7 @@ def send(producer: Producer, topic: str, sse_event: SseEvent) -> None:
     producer.poll(0)  # обработать пришедшие подтверждения (вызывает on_delivery)
 
 
-def stream_lines(session: requests.Session, last_event_id: str | None):
+def stream_lines(session: requests.Session, last_event_id: str | None) -> Iterator[bytes]:
     headers = {"Accept": "text/event-stream"}
     if last_event_id:
         # Продолжить с места обрыва, а не с текущего момента.
@@ -137,9 +138,9 @@ def stream_lines(session: requests.Session, last_event_id: str | None):
     # timeout=(подключение, ожидание данных): если сервер молчит 60 с — считаем обрывом.
     response = session.get(STREAM_URL, headers=headers, stream=True, timeout=(10, 60))
     response.raise_for_status()
-    response.encoding = "utf-8"
     log.info("Подключились к потоку (resume=%s)", bool(last_event_id))
-    return response.iter_lines(decode_unicode=True)
+    # Без decode_unicode: получаем байты, декодирует decode_lines (см. причину там).
+    return response.iter_lines()
 
 
 def run() -> None:
@@ -158,7 +159,8 @@ def run() -> None:
     try:
         while True:  # цикл переподключений: сервер сам рвёт соединение раз в ~15 минут
             try:
-                for sse_event in parse_sse(stream_lines(session, last_event_id)):
+                raw_lines = stream_lines(session, last_event_id)
+                for sse_event in parse_sse(decode_lines(raw_lines)):
                     send(producer, topic, sse_event)
                     if sse_event.id:
                         last_event_id = sse_event.id

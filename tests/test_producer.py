@@ -1,5 +1,19 @@
-from producer.sse import parse_sse
+from producer.sse import decode_lines, parse_sse
 from producer.wiki_producer import is_canary, message_key
+
+
+def test_line_separator_inside_json_does_not_split_event():
+    # U+2028 (LINE SEPARATOR) допустим внутри JSON-строки без экранирования.
+    raw = ['data: {"comment": "a b"}'.encode(), b""]
+    events = list(parse_sse(decode_lines(raw)))
+    assert len(events) == 1
+    assert events[0].data == '{"comment": "a b"}'
+
+
+def test_str_splitlines_would_break_on_line_separator():
+    # Почему режем байты: так вёл бы себя текстовый режим.
+    assert len("a b".splitlines()) == 2
+    assert len("a b".encode().splitlines()) == 1
 
 
 def test_parse_sse_single_event():

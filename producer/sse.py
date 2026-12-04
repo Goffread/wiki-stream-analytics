@@ -21,6 +21,17 @@ class SseEvent:
     data: str  # содержимое, у Wikimedia это JSON-строка
 
 
+def decode_lines(raw_lines: Iterable[bytes]) -> Iterator[str]:
+    """Байтовые строки ответа -> текст UTF-8.
+
+    Строки режем как байты, а декодируем потом. Если резать уже декодированный текст,
+    Python считает концом строки и символы вроде U+2028, которые могут встретиться
+    внутри JSON (например, в комментарии к правке), и событие развалится на части.
+    """
+    for raw in raw_lines:
+        yield raw.decode("utf-8")
+
+
 def parse_sse(lines: Iterable[str]) -> Iterator[SseEvent]:
     """Превращает строки ответа сервера в события SseEvent.
 
