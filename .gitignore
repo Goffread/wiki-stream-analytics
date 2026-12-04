@@ -1,0 +1,22 @@
+# Локальные инструкции и секреты
+CLAUDE.local.md
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Данные и артефакты запусков (в Git только код)
+data/
+*.parquet
+logs/
+
+# Редакторы и ОС
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
