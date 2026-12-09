@@ -77,5 +77,64 @@ services:
     mem_limit: 256m
     restart: "no"
 
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8
+    container_name: wiki-clickhouse
+    ports:
+      # HTTP-интерфейс: для проверок с Windows и позже для Grafana-плагина отладки.
+      - "127.0.0.1:${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+    environment:
+      # Образ при первом старте создаёт этого пользователя с этим паролем.
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:?set CLICKHOUSE_USER in .env}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in .env}
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./clickhouse/config.d/low-memory.xml:/etc/clickhouse-server/config.d/low-memory.xml:ro
+      - ./clickhouse/users.d/low-memory.xml:/etc/clickhouse-server/users.d/low-memory.xml:ro
+    mem_limit: 900m
+    ulimits:
+      # ClickHouse открывает много файлов (по файлу на колонку в каждом куске).
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      # /ping отвечает "Ok." без пароля, если сервер принимает запросы.
+      test: ["CMD", "wget", "-qO-", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  # Одноразовый сервис: применяет SQL-файлы по порядку (все объекты IF NOT EXISTS).
+  clickhouse-init:
+    image: clickhouse/clickhouse-server:26.8
+    container_name: wiki-clickhouse-init
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully   # топик должен существовать
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    volumes:
+      - ./clickhouse/sql:/sql:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      # $$ — экранирование: переменную подставит bash внутри контейнера, а не compose.
+      - |
+        set -e
+        for f in /sql/*.sql; do
+          echo "==> $$f"
+          clickhouse-client --host clickhouse --user "$$CLICKHOUSE_USER" \
+            --password "$$CLICKHOUSE_PASSWORD" --queries-file "$$f"
+        done
+        clickhouse-client --host clickhouse --user "$$CLICKHOUSE_USER" \
+          --password "$$CLICKHOUSE_PASSWORD" --query "SHOW TABLES FROM wiki"
+    mem_limit: 256m
+    restart: "no"
+
 volumes:
   kafka-data:
+  clickhouse-data:
