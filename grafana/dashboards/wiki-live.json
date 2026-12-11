@@ -63,6 +63,31 @@
           "rawSql": "SELECT dateDiff('second', max(event_time), now64(3)) AS freshness_seconds\nFROM wiki.events"
         }
       ]
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "Топ-10 вики за выбранный период",
+      "description": "uniqExactMerge по всему окну сразу: состояния минут объединяются в одно множество на вики.",
+      "gridPos": { "x": 0, "y": 10, "w": 12, "h": 10 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "color": { "mode": "continuous-BlYlRd" } }, "overrides": [] },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": { "calcs": [], "fields": "", "values": true }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT wiki, uniqExactMerge(events) AS edits\nFROM wiki.edits_per_minute\nWHERE $__timeFilter(minute)\nGROUP BY wiki\nORDER BY edits DESC\nLIMIT 10"
+        }
+      ]
     }
   ]
 }

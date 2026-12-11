@@ -1,0 +1,42 @@
+# Алерт: данные в wiki.events устарели. Создаётся при старте Grafana из этого файла.
+# Тревогой считаются три случая (проверено экспериментом 2026-12-11):
+#   1) свежесть > 120 с            — источник или приём остановился;
+#   2) запрос вернул пусто (NoData) — нечего считать;
+#   3) запрос упал (Error)          — сам ClickHouse недоступен, панель показала бы "No data".
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: wiki-ingest
+    folder: Wiki stream
+    interval: 1m                      # как часто Grafana выполняет проверку
+    rules:
+      - uid: wiki-freshness
+        title: Данные Википедии устарели
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: clickhouse
+            model:
+              refId: A
+              editorType: sql
+              queryType: table
+              format: 1
+              rawSql: SELECT dateDiff('second', max(event_time), now64(3)) AS freshness_seconds FROM wiki.events
+          - refId: C
+            datasourceUid: __expr__     # встроенный движок выражений Grafana, не ClickHouse
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [120] }
+        for: 2m                         # условие должно держаться 2 минуты: короткий сбой не будит
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          severity: warning
+        annotations:
+          summary: "Последнее событие в wiki.events было больше 2 минут назад (или ClickHouse не отвечает)."
+          runbook: "Kafka LOG-END-OFFSET стоит → producer/Википедия. Растёт вместе с LAG → приём ClickHouse. Ошибка запроса → контейнер ClickHouse."
