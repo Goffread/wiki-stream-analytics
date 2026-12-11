@@ -1,0 +1,28 @@
+<!-- Пользователь для Grafana: только чтение витрин wiki.*.
+     Пароль не хранится в файле: from_env берёт его из переменной окружения контейнера. -->
+<clickhouse>
+    <profiles>
+        <grafana_readonly>
+            <profile>default</profile>                 <!-- наследуем лимиты памяти из low-memory.xml -->
+            <!-- 2 = только чтение, но клиенту можно менять настройки запроса (плагин Grafana их передаёт).
+                 1 запретил бы и это, и плагин получал бы ошибки. -->
+            <readonly>2</readonly>
+            <max_memory_usage>200000000</max_memory_usage>
+            <max_execution_time>30</max_execution_time>  <!-- тяжёлый запрос с дашборда не повесит сервер -->
+        </grafana_readonly>
+    </profiles>
+
+    <users>
+        <grafana>
+            <password from_env="GRAFANA_CH_PASSWORD"/>
+            <profile>grafana_readonly</profile>
+            <quota>default</quota>
+            <networks>
+                <ip>::/0</ip>   <!-- снаружи ноутбука порт всё равно закрыт: опубликован только на 127.0.0.1 -->
+            </networks>
+            <grants>
+                <query>GRANT SELECT ON wiki.*</query>
+            </grants>
+        </grafana>
+    </users>
+</clickhouse>

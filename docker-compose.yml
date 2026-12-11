@@ -87,10 +87,13 @@ services:
       # Образ при первом старте создаёт этого пользователя с этим паролем.
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:?set CLICKHOUSE_USER in .env}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in .env}
+      # Пароль пользователя grafana (только чтение); users.d/grafana.xml берёт его через from_env.
+      GRAFANA_CH_PASSWORD: ${GRAFANA_CH_PASSWORD:?set GRAFANA_CH_PASSWORD in .env}
     volumes:
       - clickhouse-data:/var/lib/clickhouse
       - ./clickhouse/config.d/low-memory.xml:/etc/clickhouse-server/config.d/low-memory.xml:ro
       - ./clickhouse/users.d/low-memory.xml:/etc/clickhouse-server/users.d/low-memory.xml:ro
+      - ./clickhouse/users.d/grafana.xml:/etc/clickhouse-server/users.d/grafana.xml:ro
     mem_limit: 900m
     ulimits:
       # ClickHouse открывает много файлов (по файлу на колонку в каждом куске).
@@ -135,6 +138,41 @@ services:
     mem_limit: 256m
     restart: "no"
 
+  grafana:
+    image: grafana/grafana:13.4.0
+    container_name: wiki-grafana
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      # Плагин ставится при старте, версия зафиксирована; _SYNC — Grafana ждёт установки,
+      # иначе provisioning источника может выполниться раньше, чем появится плагин.
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource@4.25.0
+      # Иначе при старте Grafana сама обновляет встроенные плагины: версии «плывут».
+      GF_PLUGINS_PREINSTALL_AUTO_UPDATE: "false"
+      GRAFANA_CH_PASSWORD: ${GRAFANA_CH_PASSWORD}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana                  # своя база Grafana (SQLite) и плагины
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    # Замер на 13.4.0: ~250 МиБ anon в простое; при 256m контейнер упирался в лимит.
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
 volumes:
   kafka-data:
   clickhouse-data:
+  grafana-data:

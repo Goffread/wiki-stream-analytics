@@ -1,0 +1,11 @@
+# Grafana при старте загружает все JSON-дашборды из папки и следит за изменениями файлов.
+apiVersion: 1
+
+providers:
+  - name: wiki
+    folder: Wiki stream
+    type: file
+    allowUiUpdates: false               # источник правды — файл в Git
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

@@ -1,0 +1,18 @@
+# Источник данных создаётся при старте Grafana из этого файла (provisioning).
+# ${...} Grafana подставляет из переменных окружения своего контейнера.
+apiVersion: 1
+
+datasources:
+  - name: ClickHouse
+    uid: clickhouse                     # постоянный id: на него ссылаются панели дашборда
+    type: grafana-clickhouse-datasource
+    isDefault: true
+    editable: false                     # правки только через этот файл, не кликами
+    jsonData:
+      host: clickhouse                  # имя сервиса в сети compose
+      port: 8123                        # внутренний порт контейнера, не порт хоста
+      protocol: http
+      username: grafana
+      defaultDatabase: wiki
+    secureJsonData:
+      password: ${GRAFANA_CH_PASSWORD}
