@@ -1,19 +1,23 @@
 from producer.sse import decode_lines, parse_sse
 from producer.wiki_producer import is_canary, message_key
 
+# U+2028 (LINE SEPARATOR) допустим внутри JSON-строки без экранирования.
+# В исходнике только escape \u2028: сам символ невидим, и редакторы (VS Code) предлагают
+# его удалить — так этот тест однажды и сломался.
+LS = "\u2028"
+
 
 def test_line_separator_inside_json_does_not_split_event():
-    # U+2028 (LINE SEPARATOR) допустим внутри JSON-строки без экранирования.
-    raw = ['data: {"comment": "a b"}'.encode(), b""]
+    raw = [f'data: {{"comment": "a{LS}b"}}'.encode(), b""]
     events = list(parse_sse(decode_lines(raw)))
     assert len(events) == 1
-    assert events[0].data == '{"comment": "a b"}'
+    assert events[0].data == f'{{"comment": "a{LS}b"}}'
 
 
 def test_str_splitlines_would_break_on_line_separator():
     # Почему режем байты: так вёл бы себя текстовый режим.
-    assert len("a b".splitlines()) == 2
-    assert len("a b".encode().splitlines()) == 1
+    assert len(f"a{LS}b".splitlines()) == 2
+    assert len(f"a{LS}b".encode().splitlines()) == 1
 
 
 def test_parse_sse_single_event():
