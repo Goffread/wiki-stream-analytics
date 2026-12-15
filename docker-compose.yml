@@ -138,6 +138,27 @@ services:
     mem_limit: 256m
     restart: "no"
 
+  producer:
+    build:
+      context: .                        # корень: COPY берёт requirements.txt и producer/
+      dockerfile: producer/Dockerfile
+    image: wiki-stream-producer:local
+    container_name: wiki-producer
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully   # топик должен существовать
+    environment:
+      # Внутри сети compose: имя сервиса и INTERNAL-порт (не 127.0.0.1:9092 из .env).
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_TOPIC: ${KAFKA_TOPIC:-wiki.recentchange}
+      WIKI_USER_AGENT: ${WIKI_USER_AGENT:?set WIKI_USER_AGENT in .env}
+    # docker stop по умолчанию шлёт SIGTERM, а код ловит KeyboardInterrupt (= SIGINT, как Ctrl+C).
+    # Без этого очередь не дошлётся (flush не вызовется) и часть событий потеряется.
+    stop_signal: SIGINT
+    stop_grace_period: 20s              # больше, чем flush(10) в коде
+    mem_limit: 128m
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:13.4.0
     container_name: wiki-grafana
