@@ -218,6 +218,30 @@ services:
     mem_limit: 384m
     restart: unless-stopped
 
+  # Batch-задача, не сервис: не стартует с "docker compose up" (профиль batch).
+  # Запуск за день (UTC): docker compose run --rm spark 2026-12-23
+  spark:
+    build:
+      context: .
+      dockerfile: spark/Dockerfile
+    image: wiki-stream-spark:local
+    profiles: ["batch"]
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+      clickhouse-init:
+        condition: service_completed_successfully   # таблица daily_wiki_stats должна существовать
+    environment:
+      S3_ENDPOINT: seaweedfs:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: wiki-archive
+      ARCHIVE_PREFIX: recentchange
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    mem_limit: 1536m                     # heap 1g (в Dockerfile) + память JVM вне heap + Python
+
   grafana:
     image: grafana/grafana:13.4.0
     container_name: wiki-grafana

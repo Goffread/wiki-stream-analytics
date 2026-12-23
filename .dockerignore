@@ -4,6 +4,8 @@
 !requirements.txt
 !producer/
 !archiver/
+!spark/
 **/__pycache__
 producer/Dockerfile
 archiver/Dockerfile
+spark/Dockerfile

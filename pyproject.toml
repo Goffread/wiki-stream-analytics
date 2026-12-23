@@ -4,3 +4,7 @@ target-version = "py313"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# В образе Spark Python 3.10: datetime.UTC появился только в 3.11, поэтому timezone.utc.
+"spark/*" = ["UP017"]
