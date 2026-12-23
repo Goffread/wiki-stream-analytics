@@ -1,7 +1,9 @@
-# Белый список: в build context попадает только то, что нужно образу.
+# Белый список: в build context попадает только то, что нужно образам.
 # Главное — .env с паролями НЕ должен попасть в образ (образ можно скопировать и распаковать).
 *
 !requirements.txt
 !producer/
+!archiver/
 **/__pycache__
 producer/Dockerfile
+archiver/Dockerfile

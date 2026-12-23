@@ -1,0 +1,2 @@
+confluent-kafka==2.16.2
+pyarrow==26.0.1
