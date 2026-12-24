@@ -11,8 +11,8 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Правки в минуту: люди и боты",
-      "description": "Из агрегата wiki.edits_per_minute. Текущая минута ещё не закончилась, поэтому последняя точка ниже остальных.",
+      "title": "Edits per minute: humans vs bots",
+      "description": "From the wiki.edits_per_minute aggregate. The current minute is not finished yet, so the last point is lower than the rest.",
       "gridPos": { "x": 0, "y": 0, "w": 18, "h": 10 },
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
       "fieldConfig": {
@@ -34,8 +34,8 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Свежесть данных",
-      "description": "Сколько секунд прошло с последнего события в wiki.events. Растёт — приём остановился; где именно, смотреть по offset и lag в Kafka.",
+      "title": "Data freshness",
+      "description": "Seconds since the latest event in wiki.events. If it keeps growing, ingestion has stopped; check Kafka offsets and consumer lag to see where.",
       "gridPos": { "x": 18, "y": 0, "w": 6, "h": 10 },
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
       "fieldConfig": {
@@ -67,8 +67,8 @@
     {
       "id": 3,
       "type": "bargauge",
-      "title": "Топ-10 вики за выбранный период",
-      "description": "uniqExactMerge по всему окну сразу: состояния минут объединяются в одно множество на вики.",
+      "title": "Top 10 wikis in the selected range",
+      "description": "uniqExactMerge over the whole range: per-minute states are merged into one set per wiki.",
       "gridPos": { "x": 0, "y": 10, "w": 12, "h": 10 },
       "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
       "fieldConfig": { "defaults": { "unit": "short", "min": 0, "color": { "mode": "continuous-BlYlRd" } }, "overrides": [] },

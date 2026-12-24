@@ -12,7 +12,7 @@ groups:
     interval: 1m                      # как часто Grafana выполняет проверку
     rules:
       - uid: wiki-freshness
-        title: Данные Википедии устарели
+        title: Wikipedia data is stale
         condition: C
         data:
           - refId: A
@@ -38,5 +38,5 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Последнее событие в wiki.events было больше 2 минут назад (или ClickHouse не отвечает)."
-          runbook: "Kafka LOG-END-OFFSET стоит → producer/Википедия. Растёт вместе с LAG → приём ClickHouse. Ошибка запроса → контейнер ClickHouse."
+          summary: "The latest event in wiki.events is more than 2 minutes old (or ClickHouse is not responding)."
+          runbook: "Kafka LOG-END-OFFSET not moving: producer or Wikipedia. Growing together with LAG: ClickHouse ingestion. Query error: ClickHouse container."
