@@ -176,7 +176,7 @@ services:
       -master.volumeSizeLimitMB=128 -volume.max=20
       -master.telemetry=false
     environment:
-      # Из этих переменных SeaweedFS создаёт admin-учётку S3 (проверено: "Added admin identity").
+      # Из этих переменных SeaweedFS создаёт admin-учётку S3 (в логе: "Added admin identity").
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
     ports:
@@ -280,7 +280,7 @@ services:
   # standalone = веб-интерфейс + планировщик в одном контейнере, база SQLite. Для учебного стенда;
   # в продакшене — отдельные сервисы и Postgres.
   airflow:
-    image: apache/airflow:3.3.2          # провайдер docker уже в образе (проверено: 4.5.9)
+    image: apache/airflow:3.3.2          # провайдер docker (4.5.9) уже входит в образ
     container_name: wiki-airflow
     command: standalone
     depends_on:
@@ -308,7 +308,7 @@ services:
       # Пульт управления Docker: Airflow запускает контейнеры spark и archiver.
       # Это полный доступ к Docker хоста — допустимо на своём ноутбуке, не на общем сервере.
       - /var/run/docker.sock:/var/run/docker.sock
-    mem_limit: 2g                        # гипотеза: ~1.3–1.5 ГиБ (прошлый проект) — проверить замером
+    mem_limit: 2g                        # замер ~1.2 ГиБ в простое
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/api/v2/monitor/health"]
       interval: 15s

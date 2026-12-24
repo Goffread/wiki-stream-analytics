@@ -115,7 +115,7 @@ def send(producer: Producer, topic: str, sse_event: SseEvent) -> None:
         stats.skipped += 1
         return
 
-    # В Kafka кладём исходную строку без изменений (как raw-слой в прошлом проекте):
+    # В Kafka кладём исходную строку без изменений (raw-слой):
     # преобразования делаем дальше, и их всегда можно переделать.
     value = sse_event.data.encode("utf-8")
     while True:

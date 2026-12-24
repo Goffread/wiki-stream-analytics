@@ -18,7 +18,7 @@ RUN useradd --create-home --uid 10001 app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# Код меняется чаще всего — поэтому последним (проверено: при правке кода pip install — CACHED).
+# Код меняется чаще всего — поэтому последним: при правке кода слой pip install берётся из кеша.
 COPY producer/ producer/
 
 USER app

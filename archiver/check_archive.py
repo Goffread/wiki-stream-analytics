@@ -5,7 +5,7 @@
 
 Две проверки по каждому разделу Kafka в окне D-1..D+1 (тем же окном читает Spark):
 1. Нет дыр в offset'ах: следующий файл начинается ровно с (последний offset + 1).
-   Дыра = события, которые были в Kafka, но не попали в архив (так 2026-12-17 потерялись 9).
+   Дыра = события, которые были в Kafka, но не попали в архив (реальный случай описан в README).
 2. Archiver уже прошёл конец дня: в разделе есть событие, записанное в Kafka после полуночи.
    Иначе хвост дня ещё лежит в буфере archiver (до 10 минут) и итоги Spark будут неполными.
 
@@ -85,7 +85,7 @@ def list_files(fs: pafs.FileSystem, root: str, days: list[date]) -> list[FileRan
             if table.num_rows == 0:
                 continue
             # В обычные списки Python: в файле ≤10 тыс. строк, это быстро. pc.min/pc.max из
-            # pyarrow.compute создаются при импорте, и VS Code (Pylance) их не видит.
+            # pyarrow.compute создаются при импорте, и статический анализ их не видит.
             offsets = table["kafka_offset"].to_pylist()
             files.append(
                 FileRange(
