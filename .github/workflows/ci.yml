@@ -1,0 +1,44 @@
+# CI проверяет код и схему, а не данные: потока Википедии здесь нет.
+name: CI
+on: [push, pull_request]
+
+jobs:
+  # Быстрая проверка Python: стиль, форматирование, unit-тесты (без Kafka и S3).
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install dev dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Ruff lint
+        run: ruff check .
+      - name: Ruff format
+        run: ruff format --check .
+      - name: Pytest
+        run: python -m pytest -q   # python -m: корень репозитория в sys.path, иначе нет модуля archiver
+
+  # Стенд по-настоящему: compose-файл валиден, Kafka создаёт топик, все SQL-файлы ClickHouse
+  # применяются по порядку. Ловит опечатку в SQL или compose до того, как её увидит ноутбук.
+  compose-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use example settings
+        run: cp .env.example .env    # в .env.example только тестовые пароли
+      - name: Validate compose file (all profiles)
+        run: docker compose --profile batch config --quiet
+      - name: Start Kafka and ClickHouse
+        run: docker compose up -d --wait kafka clickhouse
+      - name: Create topic and apply ClickHouse SQL
+        # Запускает kafka-init, затем clickhouse-init; код ошибки любого SQL роняет шаг.
+        run: docker compose run --rm clickhouse-init
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Stop
+        if: always()
+        run: docker compose down -v
