@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 
-import pyarrow.compute as pc
 import pyarrow.fs as pafs
 import pyarrow.parquet as pq
 
@@ -85,15 +84,17 @@ def list_files(fs: pafs.FileSystem, root: str, days: list[date]) -> list[FileRan
             table = pq.read_table(info.path, filesystem=fs, columns=COLUMNS)
             if table.num_rows == 0:
                 continue
-            offsets = table["kafka_offset"]
+            # В обычные списки Python: в файле ≤10 тыс. строк, это быстро. pc.min/pc.max из
+            # pyarrow.compute создаются при импорте, и VS Code (Pylance) их не видит.
+            offsets = table["kafka_offset"].to_pylist()
             files.append(
                 FileRange(
                     key=info.path.removeprefix(root + "/"),
                     partition=table["kafka_partition"][0].as_py(),
-                    first=pc.min(offsets).as_py(),
-                    last=pc.max(offsets).as_py(),
+                    first=min(offsets),
+                    last=max(offsets),
                     rows=table.num_rows,
-                    max_kafka_ts=pc.max(table["kafka_timestamp"]).as_py(),
+                    max_kafka_ts=max(table["kafka_timestamp"].to_pylist()),
                 )
             )
     return files
