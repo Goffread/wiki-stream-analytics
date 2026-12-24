@@ -28,6 +28,6 @@ COPY spark/daily_stats.py /opt/app/daily_stats.py
 USER spark
 ENV PYTHONUNBUFFERED=1
 
-# local mode: Spark целиком в этом контейнере. heap 1g при лимите контейнера 1536m:
-# остальное — память самой JVM вне heap и процесс Python.
-ENTRYPOINT ["/opt/spark/bin/spark-submit", "--master", "local[2]", "--driver-memory", "1g", "--conf", "spark.log.level=WARN", "/opt/app/daily_stats.py"]
+# local mode: Spark целиком в этом контейнере, 4 потока из 8 ядер ноутбука.
+# heap 1536m при лимите контейнера 2560m: остальное — память JVM вне heap и процесс Python.
+ENTRYPOINT ["/opt/spark/bin/spark-submit", "--master", "local[4]", "--driver-memory", "1536m", "--conf", "spark.log.level=WARN", "/opt/app/daily_stats.py"]

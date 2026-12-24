@@ -42,7 +42,7 @@ def build_spark() -> SparkSession:
     return (
         SparkSession.builder.appName("wiki-daily-stats")
         .config("spark.sql.session.timeZone", "UTC")  # to_date() и даты — в UTC, как в ClickHouse
-        # Данных мало: 4 части после группировки вместо 200 по умолчанию (меньше мелких задач).
+        # Данных мало: 4 части после группировки (= потокам local[4]) вместо 200 по умолчанию.
         .config("spark.sql.shuffle.partitions", "4")
         # s3a — клиент Hadoop для S3. SeaweedFS: без HTTPS и адрес вида http://host/bucket/key.
         .config("spark.hadoop.fs.s3a.endpoint", "http://" + os.environ["S3_ENDPOINT"])
@@ -66,7 +66,7 @@ def read_day(spark: SparkSession, day: date) -> DataFrame:
         .where(F.to_date("event_time") == F.lit(day))
         # Нужные поля достаём из JSON ДО удаления дублей: dropDuplicates пересылает строки
         # между частями (shuffle), и без этого он гонял бы весь raw (~1.3 КБ на событие).
-        # Замер: пик памяти 1.44 ГиБ из 1.5 с raw.
+        # Замер (heap 1g, лимит 1.5 ГиБ): пик 1.44 ГиБ с raw, 1.2 ГиБ без.
         .select(
             "meta_id",
             "wiki",

@@ -51,7 +51,7 @@ services:
       KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
     volumes:
       - kafka-data:/var/lib/kafka/data
-    mem_limit: 512m
+    mem_limit: 768m                      # замер ~400 МиБ (heap 256m + память JVM вне heap)
     healthcheck:
       # nc лёгкий; kafka-broker-api-versions.sh запускал бы ещё одну JVM внутри лимита.
       test: ["CMD", "nc", "-z", "localhost", "29092"]
@@ -98,7 +98,7 @@ services:
       - ./clickhouse/config.d/low-memory.xml:/etc/clickhouse-server/config.d/low-memory.xml:ro
       - ./clickhouse/users.d/low-memory.xml:/etc/clickhouse-server/users.d/low-memory.xml:ro
       - ./clickhouse/users.d/grafana.xml:/etc/clickhouse-server/users.d/grafana.xml:ro
-    mem_limit: 900m
+    mem_limit: 1536m                     # замер ~500 МиБ; внутри ClickHouse сам держит 1.25 ГБ (low-memory.xml)
     ulimits:
       # ClickHouse открывает много файлов (по файлу на колонку в каждом куске).
       nofile:
@@ -183,7 +183,7 @@ services:
       - "127.0.0.1:${S3_HOST_PORT:-8333}:8333"
     volumes:
       - seaweedfs-data:/data
-    mem_limit: 256m
+    mem_limit: 384m                      # замер ~160–200 МиБ
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8333/healthz"]
       interval: 10s
@@ -240,7 +240,7 @@ services:
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_USER: ${CLICKHOUSE_USER}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
-    mem_limit: 1536m                     # heap 1g (в Dockerfile) + память JVM вне heap + Python
+    mem_limit: 2560m                     # heap 1536m (в Dockerfile) + память JVM вне heap + Python
 
   grafana:
     image: grafana/grafana:13.4.0
@@ -267,7 +267,7 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     # Замер на 13.4.0: ~250 МиБ anon в простое; при 256m контейнер упирался в лимит.
-    mem_limit: 384m
+    mem_limit: 512m                      # при 384m в простое было ~77 % лимита
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
       interval: 10s

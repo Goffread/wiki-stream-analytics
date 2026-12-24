@@ -2,10 +2,10 @@
 <clickhouse>
     <profiles>
         <default>
-            <!-- Один запрос не может занять больше 400 МБ. -->
-            <max_memory_usage>400000000</max_memory_usage>
-            <!-- Потоков на запрос: у ноутбука мало ядер, у контейнера мало памяти. -->
-            <max_threads>2</max_threads>
+            <!-- Один запрос не может занять больше 800 МБ. -->
+            <max_memory_usage>800000000</max_memory_usage>
+            <!-- Потоков на запрос: у ноутбука 8 логических ядер, их делят все сервисы. -->
+            <max_threads>4</max_threads>
         </default>
     </profiles>
 </clickhouse>
